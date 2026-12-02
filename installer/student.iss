@@ -1,4 +1,4 @@
-; BeeShell — O'quvchi o'rnatuvchisi (Inno Setup).
+﻿; BeeShell — O'quvchi o'rnatuvchisi (Inno Setup).
 ; Dasturlar ro'yxatiga tushadi, kompyuter yonganda avtomatik ishga tushadi,
 ; o'chirish paroli so'raladi. O'rnatishda nom, parol va kalit beriladi.
 
@@ -110,7 +110,61 @@ begin
   end;
 end;
 
-// O'chirishda parol so'raydi
+// O'chirishda parol so'raydi — maxsus forma (Inno'da InputQuery yo'q)
+function AskPass(var Value: String): Boolean;
+var
+  Frm: TSetupForm;
+  Lbl: TNewStaticText;
+  Edt: TNewEdit;
+  BtnOk, BtnCancel: TNewButton;
+begin
+  Result := False;
+  Frm := CreateCustomForm();
+  try
+    Frm.Caption := 'BeeShell - udalenie';
+    Frm.ClientWidth := ScaleX(340);
+    Frm.ClientHeight := ScaleY(126);
+    Frm.Position := poScreenCenter;
+
+    Lbl := TNewStaticText.Create(Frm);
+    Lbl.Parent := Frm;
+    Lbl.Left := ScaleX(16);
+    Lbl.Top := ScaleY(16);
+    Lbl.Caption := 'Vvedite parol zashity:';
+
+    Edt := TNewEdit.Create(Frm);
+    Edt.Parent := Frm;
+    Edt.Left := ScaleX(16);
+    Edt.Top := ScaleY(40);
+    Edt.Width := ScaleX(308);
+    Edt.Password := True;
+
+    BtnOk := TNewButton.Create(Frm);
+    BtnOk.Parent := Frm;
+    BtnOk.Caption := 'OK';
+    BtnOk.ModalResult := mrOk;
+    BtnOk.Left := ScaleX(148);
+    BtnOk.Top := ScaleY(86);
+    BtnOk.Width := ScaleX(80);
+
+    BtnCancel := TNewButton.Create(Frm);
+    BtnCancel.Parent := Frm;
+    BtnCancel.Caption := 'Otmena';
+    BtnCancel.ModalResult := mrCancel;
+    BtnCancel.Left := ScaleX(240);
+    BtnCancel.Top := ScaleY(86);
+    BtnCancel.Width := ScaleX(80);
+
+    Frm.ActiveControl := Edt;
+    if Frm.ShowModal = mrOk then begin
+      Value := Edt.Text;
+      Result := True;
+    end;
+  finally
+    Frm.Free;
+  end;
+end;
+
 function InitializeUninstall(): Boolean;
 var
   stored, entered: String;
@@ -118,12 +172,12 @@ begin
   Result := True;
   if RegQueryStringValue(HKLM, 'SOFTWARE\BeeShell', 'UninstallPass', stored) then begin
     if stored <> '' then begin
-      if not InputQuery('BeeShell — удаление', 'Введите пароль защиты:', entered) then begin
+      if not AskPass(entered) then begin
         Result := False;
         Exit;
       end;
       if entered <> stored then begin
-        MsgBox('Неверный пароль. Удаление отменено.', mbError, MB_OK);
+        MsgBox('Neverny parol. Udalenie otmeneno.', mbError, MB_OK);
         Result := False;
       end;
     end;

@@ -1,4 +1,4 @@
-; BeeShell — Ustoz o'rnatuvchisi (Inno Setup).
+﻿; BeeShell — Ustoz o'rnatuvchisi (Inno Setup).
 ; Oddiy ish stoli ilovasi: dasturlar ro'yxatiga tushadi, Start menyuda yorliq.
 ; Parol kerak emas. Xizmat ham kerak emas.
 
