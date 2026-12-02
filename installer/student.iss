@@ -119,7 +119,7 @@ var
   BtnOk, BtnCancel: TNewButton;
 begin
   Result := False;
-  Frm := CreateCustomForm();
+  Frm := CreateCustomForm;
   try
     Frm.Caption := 'BeeShell - udalenie';
     Frm.ClientWidth := ScaleX(340);
