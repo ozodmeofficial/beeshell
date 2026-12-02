@@ -113,7 +113,8 @@ end;
 // O'chirishda parol so'raydi — maxsus forma (Inno'da InputQuery yo'q)
 function AskPass(var Value: String): Boolean;
 var
-  vbs, outf, res: String;
+  vbs, outf: String;
+  res: AnsiString;
   rc: Integer;
 begin
   Result := False;
