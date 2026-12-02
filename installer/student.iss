@@ -81,6 +81,7 @@ end;
 procedure CurStepChanged(CurStep: TSetupStep);
 var
   dataDir, json, keySrc: String;
+  rc: Integer;
 begin
   if CurStep = ssPostInstall then begin
     dataDir := ExpandConstant('{commonappdata}\BeeShell');
@@ -105,7 +106,7 @@ begin
     RegWriteStringValue(HKLM, 'SOFTWARE\BeeShell', 'UninstallPass', PassPage.Values[0]);
 
     // qo'riqchi xizmatini o'rnatish va ishga tushirish
-    Exec(ExpandConstant('{app}\guardian.exe'), 'install', '', SW_HIDE, ewWaitUntilTerminated, nil);
+    Exec(ExpandConstant('{app}\guardian.exe'), 'install', '', SW_HIDE, ewWaitUntilTerminated, rc);
   end;
 end;
 
@@ -130,9 +131,11 @@ begin
 end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+var
+  rc: Integer;
 begin
   if CurUninstallStep = usUninstall then begin
-    Exec(ExpandConstant('{app}\guardian.exe'), 'uninstall', '', SW_HIDE, ewWaitUntilTerminated, nil);
+    Exec(ExpandConstant('{app}\guardian.exe'), 'uninstall', '', SW_HIDE, ewWaitUntilTerminated, rc);
     RegDeleteValue(HKLM, 'SOFTWARE\BeeShell', 'UninstallPass');
   end;
 end;

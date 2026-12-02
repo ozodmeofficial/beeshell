@@ -32,18 +32,19 @@ jobs:
       - name: Install Inno Setup
         run: choco install innosetup -y --no-progress
 
-      - name: Build installers
-        run: |
-          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer\student.iss
-          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer\teacher.iss
+      - name: Build student installer
+        run: '& "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer\student.iss'
+        shell: pwsh
+
+      - name: Build teacher installer
+        run: '& "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer\teacher.iss'
         shell: pwsh
 
       - name: Upload installers
         uses: actions/upload-artifact@v4
         with:
           name: BeeShell-Setup
-          path: |
-            installer\Output\*.exe
+          path: installer\Output\*.exe
 
       - name: Release (on tag)
         if: startsWith(github.ref, 'refs/tags/')
