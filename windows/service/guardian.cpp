@@ -32,44 +32,42 @@ static std::wstring AgentPath() {
     return dir + L"beeshell.exe";
 }
 
-// Faol seansda SYSTEM tokeni bilan beeshell.exe --student ishga tushiradi.
+// Faol seansda ilovani FOYDALANUVCHI huquqida ishga tushiradi (SYSTEM emas —
+// aks holda Flutter qora ekran chizadi va yashirina olmaydi). Foydalanuvchi uni
+// yopsa, watchdog qayta ochadi, shuning uchun baribir doimiy o'chira olmaydi.
 static HANDLE LaunchAgent() {
     DWORD sessionId = WTSGetActiveConsoleSessionId();
     if (sessionId == 0xFFFFFFFF) return nullptr;
 
-    HANDLE procToken = nullptr;
-    if (!OpenProcessToken(GetCurrentProcess(), TOKEN_DUPLICATE | TOKEN_QUERY | TOKEN_ASSIGN_PRIMARY | TOKEN_ADJUST_DEFAULT | TOKEN_ADJUST_SESSIONID, &procToken))
+    HANDLE userToken = nullptr;
+    if (!WTSQueryUserToken(sessionId, &userToken)) {
+        // Hali hech kim kirmagan (login ekrani) — keyinroq urinamiz.
         return nullptr;
-
-    HANDLE dupToken = nullptr;
-    HANDLE result = nullptr;
-    if (DuplicateTokenEx(procToken, MAXIMUM_ALLOWED, nullptr, SecurityIdentification, TokenPrimary, &dupToken)) {
-        if (SetTokenInformation(dupToken, TokenSessionId, &sessionId, sizeof(sessionId))) {
-            LPVOID env = nullptr;
-            CreateEnvironmentBlock(&env, dupToken, FALSE);
-
-            std::wstring agent = AgentPath();
-            std::wstring cmd = L"\"" + agent + L"\" --student";
-
-            STARTUPINFOW si = {};
-            si.cb = sizeof(si);
-            si.lpDesktop = (LPWSTR)L"winsta0\\default";
-            PROCESS_INFORMATION pi = {};
-
-            wchar_t* cmdBuf = _wcsdup(cmd.c_str());
-            BOOL ok = CreateProcessAsUserW(
-                dupToken, agent.c_str(), cmdBuf, nullptr, nullptr, FALSE,
-                CREATE_UNICODE_ENVIRONMENT | CREATE_NO_WINDOW, env, nullptr, &si, &pi);
-            free(cmdBuf);
-            if (env) DestroyEnvironmentBlock(env);
-            if (ok) {
-                CloseHandle(pi.hThread);
-                result = pi.hProcess; // chaqiruvchi yopadi
-            }
-        }
-        CloseHandle(dupToken);
     }
-    CloseHandle(procToken);
+
+    HANDLE result = nullptr;
+    LPVOID env = nullptr;
+    CreateEnvironmentBlock(&env, userToken, FALSE);
+
+    std::wstring agent = AgentPath();
+    std::wstring cmd = L"\"" + agent + L"\" --student";
+
+    STARTUPINFOW si = {};
+    si.cb = sizeof(si);
+    si.lpDesktop = (LPWSTR)L"winsta0\\default";
+    PROCESS_INFORMATION pi = {};
+
+    wchar_t* cmdBuf = _wcsdup(cmd.c_str());
+    BOOL ok = CreateProcessAsUserW(
+        userToken, agent.c_str(), cmdBuf, nullptr, nullptr, FALSE,
+        CREATE_UNICODE_ENVIRONMENT | CREATE_NO_WINDOW, env, nullptr, &si, &pi);
+    free(cmdBuf);
+    if (env) DestroyEnvironmentBlock(env);
+    if (ok) {
+        CloseHandle(pi.hThread);
+        result = pi.hProcess; // chaqiruvchi yopadi
+    }
+    CloseHandle(userToken);
     return result;
 }
 

@@ -37,11 +37,23 @@ Filename: "{app}\beeshell.exe"; Parameters: "--teacher"; Description: "Запу�
 procedure CurStepChanged(CurStep: TSetupStep);
 var
   dataDir: String;
+  rc: Integer;
 begin
   if CurStep = ssPostInstall then begin
     dataDir := ExpandConstant('{commonappdata}\BeeShell');
     ForceDirectories(dataDir);
-    // Ustoz roli faqat yorliq orqali (--teacher). role.txt yozmaymiz, chunki
-    // bitta kompyuterda ikkala rol bo'lishi mumkin emas — ustoz alohida mashina.
+    // Firewall: beeshell.exe ga tarmoqqa ruxsat (o'quvchilar e'lonini eshitishi uchun)
+    Exec(ExpandConstant('{sys}\netsh.exe'),
+      'advfirewall firewall add rule name="BeeShell Teacher" dir=in action=allow program="' +
+      ExpandConstant('{app}\beeshell.exe') + '" enable=yes profile=any',
+      '', SW_HIDE, ewWaitUntilTerminated, rc);
   end;
+end;
+
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+var
+  rc: Integer;
+begin
+  if CurUninstallStep = usUninstall then
+    Exec(ExpandConstant('{sys}\netsh.exe'), 'advfirewall firewall delete rule name="BeeShell Teacher"', '', SW_HIDE, ewWaitUntilTerminated, rc);
 end;

@@ -105,6 +105,12 @@ begin
     // o'chirish uchun parol hash (oddiy — uninstall tekshiradi)
     RegWriteStringValue(HKLM, 'SOFTWARE\BeeShell', 'UninstallPass', PassPage.Values[0]);
 
+    // Firewall: beeshell.exe ga tarmoqqa ruxsat (o'quvchi ustoz panelida ko'rinishi uchun)
+    Exec(ExpandConstant('{sys}\netsh.exe'),
+      'advfirewall firewall add rule name="BeeShell" dir=in action=allow program="' +
+      ExpandConstant('{app}\beeshell.exe') + '" enable=yes profile=any',
+      '', SW_HIDE, ewWaitUntilTerminated, rc);
+
     // qo'riqchi xizmatini o'rnatish va ishga tushirish
     Exec(ExpandConstant('{app}\guardian.exe'), 'install', '', SW_HIDE, ewWaitUntilTerminated, rc);
   end;
@@ -161,6 +167,7 @@ var
 begin
   if CurUninstallStep = usUninstall then begin
     Exec(ExpandConstant('{app}\guardian.exe'), 'uninstall', '', SW_HIDE, ewWaitUntilTerminated, rc);
+    Exec(ExpandConstant('{sys}\netsh.exe'), 'advfirewall firewall delete rule name="BeeShell"', '', SW_HIDE, ewWaitUntilTerminated, rc);
     RegDeleteValue(HKLM, 'SOFTWARE\BeeShell', 'UninstallPass');
   end;
 end;
