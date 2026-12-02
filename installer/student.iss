@@ -113,55 +113,25 @@ end;
 // O'chirishda parol so'raydi — maxsus forma (Inno'da InputQuery yo'q)
 function AskPass(var Value: String): Boolean;
 var
-  Frm: TSetupForm;
-  Lbl: TNewStaticText;
-  Edt: TNewEdit;
-  BtnOk, BtnCancel: TNewButton;
+  vbs, outf, res: String;
+  rc: Integer;
 begin
   Result := False;
-  Frm := CreateCustomForm;
-  try
-    Frm.Caption := 'BeeShell - udalenie';
-    Frm.ClientWidth := ScaleX(340);
-    Frm.ClientHeight := ScaleY(126);
-    Frm.Position := poScreenCenter;
-
-    Lbl := TNewStaticText.Create(Frm);
-    Lbl.Parent := Frm;
-    Lbl.Left := ScaleX(16);
-    Lbl.Top := ScaleY(16);
-    Lbl.Caption := 'Vvedite parol zashity:';
-
-    Edt := TNewEdit.Create(Frm);
-    Edt.Parent := Frm;
-    Edt.Left := ScaleX(16);
-    Edt.Top := ScaleY(40);
-    Edt.Width := ScaleX(308);
-    Edt.Password := True;
-
-    BtnOk := TNewButton.Create(Frm);
-    BtnOk.Parent := Frm;
-    BtnOk.Caption := 'OK';
-    BtnOk.ModalResult := mrOk;
-    BtnOk.Left := ScaleX(148);
-    BtnOk.Top := ScaleY(86);
-    BtnOk.Width := ScaleX(80);
-
-    BtnCancel := TNewButton.Create(Frm);
-    BtnCancel.Parent := Frm;
-    BtnCancel.Caption := 'Otmena';
-    BtnCancel.ModalResult := mrCancel;
-    BtnCancel.Left := ScaleX(240);
-    BtnCancel.Top := ScaleY(86);
-    BtnCancel.Width := ScaleX(80);
-
-    Frm.ActiveControl := Edt;
-    if Frm.ShowModal = mrOk then begin
-      Value := Edt.Text;
+  vbs := ExpandConstant('{tmp}\bsp.vbs');
+  outf := ExpandConstant('{tmp}\bsp.txt');
+  DeleteFile(outf);
+  SaveStringToFile(vbs,
+    'Dim p' + #13#10 +
+    'p = InputBox("Vvedite parol zashity:", "BeeShell - udalenie")' + #13#10 +
+    'Set fso = CreateObject("Scripting.FileSystemObject")' + #13#10 +
+    'Set f = fso.CreateTextFile("' + outf + '", True)' + #13#10 +
+    'f.Write p' + #13#10 +
+    'f.Close', False);
+  if Exec('wscript.exe', '"' + vbs + '"', '', SW_SHOW, ewWaitUntilTerminated, rc) then begin
+    if LoadStringFromFile(outf, res) then begin
+      Value := res;
       Result := True;
     end;
-  finally
-    Frm.Free;
   end;
 end;
 
