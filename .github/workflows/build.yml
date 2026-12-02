@@ -1,0 +1,52 @@
+name: build-windows
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Flutter windows desktop
+        run: |
+          flutter config --enable-windows-desktop
+          flutter pub get
+
+      - name: Build Flutter (Release)
+        run: flutter build windows --release
+
+      - name: Compile Guardian service (MSVC)
+        uses: ilammy/msvc-dev-cmd@v1
+      - run: |
+          mkdir build\windows\service
+          cl /EHsc /O2 /DUNICODE /D_UNICODE /Fe:build\windows\service\guardian.exe windows\service\guardian.cpp
+        shell: cmd
+
+      - name: Install Inno Setup
+        run: choco install innosetup -y --no-progress
+
+      - name: Build installers
+        run: |
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer\student.iss
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer\teacher.iss
+        shell: pwsh
+
+      - name: Upload installers
+        uses: actions/upload-artifact@v4
+        with:
+          name: BeeShell-Setup
+          path: |
+            installer\Output\*.exe
+
+      - name: Release (on tag)
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: installer\Output\*.exe
